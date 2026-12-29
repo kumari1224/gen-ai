@@ -1,6 +1,22 @@
-# GenAI HR Policy RAG Demo
+# GenAI HR Policy Chat
 
-A small command-line demo of retrieval-augmented generation (RAG). It loads the sample HR policy PDF, splits it into chunks, stores embeddings in Pinecone, retrieves relevant passages for a question, and asks Google Gemini to answer using that context.
+A full-stack retrieval-augmented generation (RAG) demo. Ask questions about the sample HR policy PDF in a React chat interface. The Node.js API retrieves relevant passages from Pinecone and asks Google Gemini to answer from that context, returning source excerpts with the answer.
+
+## Demo
+
+Ask a question in the chat interface and get an answer grounded in the HR policy, with source excerpts to inspect.
+
+![Policy Chat conversation](assets/screenshots/policy-chat-conversation.png)
+
+![Policy answer with source excerpts](assets/screenshots/policy-chat-answer-sources.png)
+
+## Stack
+
+- React and Vite for the frontend
+- Node.js and Express for the backend API
+- LangChain for model, PDF, and vector-store integrations
+- Google Gemini for answer generation
+- Pinecone with `multilingual-e5-large` embeddings for semantic search
 
 ## Requirements
 
@@ -11,7 +27,7 @@ A small command-line demo of retrieval-augmented generation (RAG). It loads the 
 
 ## Setup
 
-Install the project dependencies from the repository root:
+Install dependencies from the repository root:
 
 ```powershell
 npm install
@@ -21,32 +37,58 @@ Create a `.env` file in the repository root:
 
 ```env
 GOOGLE_API_KEY=your_google_api_key
+GOOGLE_MODEL=gemini-4-hydrogen
 PINECONE_API_KEY=your_pinecone_api_key
 PINECONE_INDEX_NAME=hr-policies
 ```
 
-Keep `.env` private; it is excluded from version control.
+`GOOGLE_MODEL` is optional; the default is `gemini-4-hydrogen`. Set it to a model available to your Google AI account. Keep `.env` private; it is excluded from version control. Credentials are read by the backend and are not exposed to the browser.
 
-The Pinecone index created by this project uses 1024 dimensions, cosine similarity, and the AWS `us-east-1` region. The embedding model is `multilingual-e5-large`.
+## Create and populate the vector index
 
-## Run the RAG demo
-
-Run these commands from the repository root, in order:
+Run these once, from the repository root:
 
 ```powershell
-node src/createIndex.js
-node src/ingest.js
-node src/ask.js
+npm run index:create
+npm run index:ingest
 ```
 
-Create the index once before ingestion. Ingestion reads `rag-data/priyanka-tech-hr-policies.pdf` and stores its chunks in the configured Pinecone index under the `priyanka-tech-hr-policies` namespace. The question is currently set in `src/ask.js`; edit it to ask something else.
+The index uses 1024 dimensions, cosine similarity, and the AWS `us-east-1` region. Ingestion reads `rag-data/priyanka-tech-hr-policies.pdf` and stores chunks in the `priyanka-tech-hr-policies` namespace. Create the index before ingesting the PDF.
 
-The Gemini model is configured in `src/llm.js`. Change it there if the configured model is unavailable to your Google AI account.
-
-## Other example
-
-`server.js` is currently a standalone example that sends a fixed prompt to Gemini and prints the response; it does not start an HTTP server:
+## Start the app
 
 ```powershell
-node server.js
+npm run dev
+```
+
+This starts both development servers:
+
+- React UI: <http://127.0.0.1:5173>
+- Express API: <http://127.0.0.1:3001>
+
+The Vite development server proxies `/api` requests to Express. The chat API accepts a question and recent conversation history, searches Pinecone, and returns an answer with source excerpts.
+
+## Other commands
+
+```powershell
+npm run build
+npm test
+npm run ask -- "How much is the annual learning budget?"
+```
+
+`npm start` starts only the backend API. To use the chat UI during development, use `npm run dev`.
+
+## Project layout
+
+```text
+backend/
+  app.js                 Express API routes
+  server.js              API server entry point
+  src/                   Gemini, Pinecone, and RAG logic
+  scripts/               Index creation, PDF ingestion, CLI question
+  test/                  API request validation tests
+frontend/
+  src/                   React chat interface and styles
+  vite.config.js          Dev server and API proxy
+rag-data/                 Sample HR policy PDF
 ```
